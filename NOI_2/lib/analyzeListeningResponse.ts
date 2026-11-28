@@ -31,6 +31,8 @@ const CURIOSITY_SIGNALS = [
   /\bda quanto tempo\b/i,
   /\bcosa ti servirebbe\b/i,
   /\bpuoi dirmi di più\b/i,
+  /\bdimmi di più\b/i,
+  /\bdimmi\b/i,
   /\bcome mai\b/i,
   /\bcosa significa per te\b/i,
   /\bcosa ti aspettavi\b/i,
@@ -42,6 +44,7 @@ const CURIOSITY_SIGNALS = [
   /\bcurioso[/a]?\b/i,
   // Segnali più ampi
   /\bmi interessa sapere\b/i,
+  /\bmi interessa\b/i,
   /\bmi piacerebbe capire\b/i,
   /\bperché dici\b/i,
   /\bcosa è successo\b/i,
@@ -50,6 +53,25 @@ const CURIOSITY_SIGNALS = [
   /\bcome stai\b/i,
   /\bda dove viene\b/i,
   /\bcosa ti porta a\b/i,
+  /\bprova a spiegarmi\b/i,
+  /\bspiegami\b/i,
+  /\bcosa hai provato\b/i,
+  /\bcosa provi\b/i,
+  /\bcosa ti ha portato\b/i,
+  /\baiutami a capire\b/i,
+  /\bcosa ti manca\b/i,
+  /\bparlami\b/i,
+  /\bcosa c'è dietro\b/i,
+  /\bposso chiederti\b/i,
+  /\bcosa ti sta\b/i,
+  /\bcosa ti pesa\b/i,
+  /\bcosa ti blocca\b/i,
+  /\bcosa hai vissuto\b/i,
+  /\bcom'è stato\b/i,
+  /\bcosa ti preoccupa\b/i,
+  /\bcosa stai sentendo\b/i,
+  /\bperché pensi\b/i,
+  /\bcosa significherebbe\b/i,
 ]
 
 const PRESENCE_SIGNALS = [
@@ -96,6 +118,19 @@ const PRESENCE_SIGNALS = [
   /\bmi ha colpito\b/i,
   /\bmi tocca\b/i,
   /\bquesto mi colpisce\b/i,
+  /\bsento quanto\b/i,
+  /\bcapisco cosa\b/i,
+  /\bti sto ascoltando\b/i,
+  /\bti ascolto\b/i,
+  /\blo sento\b/i,
+  /\bcapisco la\b/i,
+  /\bcomprendo che\b/i,
+  /\bimmagino quanto\b/i,
+  /\bha senso che\b/i,
+  /\bvedo come\b/i,
+  /\bdeve essere strano\b/i,
+  /\bnon deve essere facile\b/i,
+  /\bci vuole coraggio\b/i,
 ]
 
 const JUDGMENT_SUSPENDED_POSITIVE = [
@@ -154,18 +189,14 @@ const CORRECTIVE_SIGNALS = [
 ]
 
 const DEFENSE_SIGNALS = [
-  /\bma io\b/i,
-  /\bma noi\b/i,
   /\bsì però\b/i,
   /\bsì, però\b/i,
   /\bcapisci che\b/i,
   /\bcapisce che\b/i,
-  /\bhо sempre\b/i,
-  /\bho sempre\b/i,
+  /\bho sempre fatto\b/i,
   /\bnon è colpa mia\b/i,
   /\bnon dipende da me\b/i,
   /\bè un malinteso\b/i,
-  /\bnon volevo\b/i,
   /\bintendevo dire\b/i,
   /\bnon intendevo\b/i,
   /\bla realtà è che\b/i,
@@ -220,7 +251,6 @@ function hasOpenQuestion(text: string): boolean {
 function calcActiveCuriosity(text: string): number {
   const curiosityMatches = countMatches(text, CURIOSITY_SIGNALS)
   const openQs = hasOpenQuestion(text) ? Math.min(questionCount(text), 3) : 0
-  // Baseline 20 se c'è almeno una domanda aperta, anche senza segnali espliciti
   const baseline = hasOpenQuestion(text) ? 20 : 0
   const base = Math.min(curiosityMatches * 15 + openQs * 14, 80)
   const bonus = questionCount(text) > 1 ? 8 : 0
@@ -305,19 +335,19 @@ function calcGlobalState(
   }
 
   // PRESENZA
-  if (activeCuriosity >= 50 && presenceOnOther >= 40 && openHorizon >= 35 && correctiveImpulse <= 40) {
-    if (openHorizon < 55) {
-      return { state: 'presenza', nuance: 'Buona presenza, ma poco orizzonte' }
+  if (activeCuriosity >= 35 && presenceOnOther >= 18 && correctiveImpulse <= 60 && (openHorizon >= 20 || judgmentSuspended >= 45)) {
+    if (presenceOnOther < 45 || openHorizon < 35) {
+      return { state: 'presenza', nuance: 'Buona presenza — continua ad aprire lo spazio' }
     }
     return { state: 'presenza', nuance: 'Stai facendo spazio all\'altro senza sparire tu' }
   }
 
   // CURIOSITÀ
-  if (activeCuriosity >= 35 && judgmentSuspended >= 35) {
+  if (activeCuriosity >= 20 && judgmentSuspended >= 35) {
     if (correctiveImpulse >= 45) {
       return { state: 'curiosità', nuance: 'Curiosità presente ma ancora molto controllo' }
     }
-    return { state: 'curiosità', nuance: 'Stai iniziando a esplorare il mondo dell\'altro' }
+    return { state: 'curiosità', nuance: 'C\'è apertura autentica — stai andando nella direzione giusta' }
   }
 
   // RISPOSTA con sfumature

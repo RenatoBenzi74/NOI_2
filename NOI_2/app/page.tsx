@@ -4,13 +4,17 @@ import { useCallback, useEffect, useState } from 'react'
 import AppShell from '@/components/AppShell'
 import HomeScreen from '@/components/HomeScreen'
 import ContextSelector from '@/components/ContextSelector'
+import DifficultySelector from '@/components/DifficultySelector'
 import ScenarioCard from '@/components/ScenarioCard'
 import ConversationScreen from '@/components/ConversationScreen'
 import ReflectionForm from '@/components/ReflectionForm'
+import CelebrationScreen from '@/components/CelebrationScreen'
 import SummaryScreen from '@/components/SummaryScreen'
 import HistoryView from '@/components/HistoryView'
+import DialogueView from '@/components/DialogueView'
 
 import { generateScenario } from '@/lib/generateScenario'
+import { getBestAnalysis } from '@/lib/dialogueEngine'
 import {
   saveExperience,
   getExperiences,
@@ -23,6 +27,9 @@ import {
   AnalysisResult,
   Context,
   ConversationTurn,
+  Difficulty,
+  DialogueTurn,
+  DialogueEndReason,
   SavedExperience,
   Scenario,
 } from '@/lib/types'
@@ -33,12 +40,15 @@ export default function Home() {
   // ============================================================
   const [screen, setScreen] = useState<AppScreen>('home')
   const [selectedContext, setSelectedContext] = useState<Context | null>(null)
+  const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty | null>(null)
   const [currentScenario, setCurrentScenario] = useState<Scenario | null>(null)
   const [conversationTurns, setConversationTurns] = useState<ConversationTurn[]>([])
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null)
   const [reflection, setReflection] = useState('')
   const [savedExperiences, setSavedExperiences] = useState<SavedExperience[]>([])
   const [usedScenarioIds, setUsedScenarioIds] = useState<string[]>([])
+  const [dialogueTurns, setDialogueTurns] = useState<DialogueTurn[]>([])
+  const [dialogueEndReason, setDialogueEndReason] = useState<DialogueEndReason | null>(null)
 
   // Load experiences on mount
   useEffect(() => {
@@ -65,20 +75,29 @@ export default function Home() {
 
   const handleContextConfirm = () => {
     if (!selectedContext) return
-    const scenario = generateScenario(selectedContext, usedScenarioIds)
+    goTo('difficulty')
+  }
+
+  const handleDifficultyConfirm = () => {
+    if (!selectedContext || !selectedDifficulty) return
+    const scenario = generateScenario(selectedContext, selectedDifficulty, usedScenarioIds)
     setCurrentScenario(scenario)
     setConversationTurns([])
     setAnalysisResult(null)
     setReflection('')
+    setDialogueTurns([])
+    setDialogueEndReason(null)
     goTo('scenario')
   }
 
   const handleRegenerate = () => {
-    if (!selectedContext) return
-    const scenario = generateScenario(selectedContext, usedScenarioIds)
+    if (!selectedContext || !selectedDifficulty) return
+    const scenario = generateScenario(selectedContext, selectedDifficulty, usedScenarioIds)
     setCurrentScenario(scenario)
     setConversationTurns([])
     setAnalysisResult(null)
+    setDialogueTurns([])
+    setDialogueEndReason(null)
   }
 
   const handleConversationComplete = (turns: ConversationTurn[]) => {
@@ -88,6 +107,35 @@ export default function Home() {
     setAnalysisResult(lastAnalysis)
     setUsedScenarioIds((prev) => [...prev, currentScenario.id])
     goTo('reflection')
+  }
+
+  const handleDialogueComplete = (turns: DialogueTurn[], endReason: DialogueEndReason) => {
+    if (!currentScenario) return
+
+    setDialogueTurns(turns)
+    setDialogueEndReason(endReason)
+
+    // Track used scenario
+    setUsedScenarioIds((prev) => [...prev, currentScenario.id])
+
+    // Use the best analysis from all turns
+    const bestAnalysis = getBestAnalysis(turns)
+    if (bestAnalysis) {
+      setAnalysisResult(bestAnalysis)
+      // Also set userResponse to the last turn's response for display purposes
+      if (turns.length > 0) {
+        setUserResponse(turns[turns.length - 1].userResponse)
+      }
+    }
+
+    if (endReason === 'resolved') {
+      goTo('celebration')
+    } else if (endReason === 'closed') {
+      goTo('dialogue_end')
+    } else {
+      // timeout
+      goTo('feedback')
+    }
   }
 
   const handleReflectionSave = (ref: string) => {
@@ -104,6 +152,8 @@ export default function Home() {
         analysis: analysisResult,
         reflection: ref,
         turns: conversationTurns,
+        dialogueTurns: dialogueTurns.length > 0 ? dialogueTurns : undefined,
+        dialogueEndReason: dialogueEndReason ?? undefined,
       }
       saveExperience(experience)
       setSavedExperiences(getExperiences())
@@ -113,24 +163,29 @@ export default function Home() {
   }
 
   const handleRestartSameContext = () => {
-    if (!selectedContext) {
+    if (!selectedContext || !selectedDifficulty) {
       goTo('context')
       return
     }
-    const scenario = generateScenario(selectedContext, usedScenarioIds)
+    const scenario = generateScenario(selectedContext, selectedDifficulty, usedScenarioIds)
     setCurrentScenario(scenario)
     setConversationTurns([])
     setAnalysisResult(null)
     setReflection('')
+    setDialogueTurns([])
+    setDialogueEndReason(null)
     goTo('scenario')
   }
 
   const handleChangeContext = () => {
     setSelectedContext(null)
+    setSelectedDifficulty(null)
     setCurrentScenario(null)
     setConversationTurns([])
     setAnalysisResult(null)
     setReflection('')
+    setDialogueTurns([])
+    setDialogueEndReason(null)
     goTo('context')
   }
 
@@ -166,6 +221,16 @@ export default function Home() {
           />
         )
 
+      case 'difficulty':
+        return (
+          <DifficultySelector
+            selected={selectedDifficulty}
+            onSelect={setSelectedDifficulty}
+            onConfirm={handleDifficultyConfirm}
+            onBack={() => goTo('context')}
+          />
+        )
+
       case 'scenario':
         if (!currentScenario) return null
         return (
@@ -187,12 +252,24 @@ export default function Home() {
             onBack={() => goTo('scenario')}
           />
         )
-
       case 'reflection':
         return (
           <ReflectionForm
             onSave={handleReflectionSave}
             onBack={() => goTo('conversation')}
+          />
+        )
+
+      case 'celebration':
+        if (!analysisResult || !selectedContext) return null
+        return (
+          <CelebrationScreen
+            globalState={analysisResult.globalState}
+            globalStateNuance={analysisResult.globalStateNuance}
+            context={selectedContext}
+            onNewScenario={handleRestartSameContext}
+            onChangeContext={handleChangeContext}
+            onViewSummary={() => goTo('feedback')}
           />
         )
 

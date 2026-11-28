@@ -25,16 +25,22 @@ export type Archetype =
 
 export type ListeningState = 'difesa' | 'risposta' | 'curiosità' | 'presenza'
 
+export type Difficulty = 'facile' | 'medio' | 'difficile'
+
 export interface Scenario {
   id: string
   context: Context
   archetype: Archetype
+  difficulty: Difficulty
   title: string
   setup: string
   quote: string
   hiddenTension: string
   possibleTrap: string
   listeningOpportunity: string
+  followUpOpening: string
+  followUpClosing: string
+  withdrawalMessage: string
 }
 
 export interface ContextInfo {
@@ -75,6 +81,15 @@ export interface ConversationTurn {
   analysis: AnalysisResult
 }
 
+export interface DialogueTurn {
+  turnIndex: number
+  otherPersonMessage: string
+  userResponse: string
+  analysis: AnalysisResult
+}
+
+export type DialogueEndReason = 'resolved' | 'closed' | 'timeout'
+
 export interface SavedExperience {
   id: string
   timestamp: number
@@ -84,16 +99,22 @@ export interface SavedExperience {
   analysis: AnalysisResult
   reflection: string
   turns: ConversationTurn[]
+  dialogueTurns?: DialogueTurn[]
+  dialogueEndReason?: DialogueEndReason
 }
 
 export type AppScreen =
   | 'home'
   | 'context'
+  | 'difficulty'
   | 'scenario'
   | 'conversation'
   | 'reflection'
+  | 'celebration'
   | 'summary'
   | 'history'
+  | 'dialogue'
+  | 'dialogue_end'
 
 export interface AppState {
   screen: AppScreen
