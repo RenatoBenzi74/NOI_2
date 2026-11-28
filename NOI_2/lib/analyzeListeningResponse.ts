@@ -18,11 +18,14 @@ import { Scenario, Context, AnalysisResult, ListeningState, FeedbackBlocks } fro
 // ============================================================
 
 const CURIOSITY_SIGNALS = [
+  // Frasi dirette di esplorazione
   /\bmi aiuti a capire\b/i,
+  /\bvoglio capire\b/i,
   /\bcosa intendi\b/i,
   /\bcosa vuoi dire\b/i,
   /\bquando hai avuto questa sensazione\b/i,
   /\braccontami\b/i,
+  /\bdimmi\b/i,
   /\bche cosa ti ha fatto pensare\b/i,
   /\bcosa ti fa dire\b/i,
   /\bda quanto tempo\b/i,
@@ -39,41 +42,40 @@ const CURIOSITY_SIGNALS = [
   /\bin che senso\b/i,
   /\bhm[m]?,?\b/i,
   /\bcurioso[/a]?\b/i,
+  // Segnali più ampi
+  /\bmi interessa sapere\b/i,
+  /\bmi interessa\b/i,
+  /\bmi piacerebbe capire\b/i,
+  /\bperché dici\b/i,
+  /\bcosa è successo\b/i,
+  /\bcosa ha cambiato\b/i,
+  /\bcome è andata\b/i,
+  /\bcome stai\b/i,
+  /\bda dove viene\b/i,
+  /\bcosa ti porta a\b/i,
   /\bprova a spiegarmi\b/i,
   /\bspiegami\b/i,
   /\bcosa hai provato\b/i,
   /\bcosa provi\b/i,
   /\bcosa ti ha portato\b/i,
-  /\bcome è andata\b/i,
-  /\be poi\b/i,
   /\baiutami a capire\b/i,
   /\bcosa ti manca\b/i,
-  /\bcosa è successo\b/i,
-  /\bmi interessa\b/i,
   /\bparlami\b/i,
   /\bcosa c'è dietro\b/i,
-  /\bvorresti raccontare\b/i,
   /\bposso chiederti\b/i,
   /\bcosa ti sta\b/i,
   /\bcosa ti pesa\b/i,
   /\bcosa ti blocca\b/i,
   /\bcosa hai vissuto\b/i,
   /\bcom'è stato\b/i,
-  /\bcosa ne pensi\b/i,
-  /\bcosa ti aspetti\b/i,
   /\bcosa ti preoccupa\b/i,
-  /\bmi puoi dire\b/i,
-  /\bmi racconta\b/i,
-  /\bcosa cambieresti\b/i,
   /\bcosa stai sentendo\b/i,
-  /\bda dove viene\b/i,
   /\bperché pensi\b/i,
   /\bcosa significherebbe\b/i,
-  /\bcome ti è sembrato\b/i,
-  /\bcosa vorresti che\b/i,
 ]
 
 const PRESENCE_SIGNALS = [
+  // Frasi dirette di riconoscimento
   /\bmi sembra che\b/i,
   /\bsento che per te\b/i,
   /\bmi colpisce\b/i,
@@ -90,6 +92,7 @@ const PRESENCE_SIGNALS = [
   /\bil tuo dolore\b/i,
   /\bla tua paura\b/i,
   /\bti capisco\b/i,
+  /\bcapisco che\b/i,
   /\bha senso\b/i,
   /\bè comprensibile\b/i,
   /\bè normale sentirsi\b/i,
@@ -98,18 +101,28 @@ const PRESENCE_SIGNALS = [
   /\bnon è facile\b/i,
   /\bdev'essere\b/i,
   /\bdeve essere\b/i,
+  // Segnali più ampi
+  /\bimporta\b/i,
+  /\bè importante per te\b/i,
+  /\blo capisco\b/i,
   /\bti sento\b/i,
+  /\bmi fermo\b/i,
+  /\bci tengo\b/i,
+  /\bquel che dici\b/i,
+  /\bquello che dici\b/i,
+  /\bquello che senti\b/i,
+  /\bquello che stai\b/i,
+  /\bti vedo\b/i,
+  /\bnon me lo aspettavo\b/i,
+  /\bmi ha fermato\b/i,
+  /\bmi ha colpito\b/i,
+  /\bmi tocca\b/i,
+  /\bquesto mi colpisce\b/i,
   /\bsento quanto\b/i,
   /\bcapisco cosa\b/i,
-  /\bci sei davvero\b/i,
   /\bti sto ascoltando\b/i,
   /\bti ascolto\b/i,
-  /\bcosa provi tu\b/i,
-  /\bquanto deve essere\b/i,
-  /\bè importante per te\b/i,
   /\blo sento\b/i,
-  /\bha colpito\b/i,
-  /\bcapisco che\b/i,
   /\bcapisco la\b/i,
   /\bcomprendo che\b/i,
   /\bimmagino quanto\b/i,
@@ -152,8 +165,9 @@ const OPEN_HORIZON_SIGNALS = [
 // ============================================================
 
 const CORRECTIVE_SIGNALS = [
+  // Solo segnali chiaramente correttivi/chiudenti
   /\bdevi\b/i,
-  /\bbisogna\b/i,
+  /\bbisogna che tu\b/i,
   /\bti spiego\b/i,
   /\bnon è vero\b/i,
   /\bnon è così\b/i,
@@ -161,24 +175,17 @@ const CORRECTIVE_SIGNALS = [
   /\bdovresti\b/i,
   /\bfai così\b/i,
   /\bla soluzione è\b/i,
-  /\bin realtà\b/i,
   /\bma no dai\b/i,
   /\bnon farne un dramma\b/i,
   /\bcalmati\b/i,
-  /\bnon è un problema\b/i,
-  /\bnon preoccuparti\b/i,
-  /\btranquillo[/a]?\b/i,
   /\bstai esagerando\b/i,
-  /\bè semplice\b/i,
-  /\bbasta così\b/i,
   /\bdevi solo\b/i,
   /\bnon è niente\b/i,
-  /\bguarda che\b/i,
-  /\bricorda che\b/i,
-  /\bsai bene che\b/i,
   /\bti assicuro\b/i,
   /\bgiuro\b/i,
   /\bti prometto\b/i,
+  /\bla verità è che\b/i,
+  /\bin realtà è\b/i,
 ]
 
 const DEFENSE_SIGNALS = [
@@ -243,21 +250,22 @@ function hasOpenQuestion(text: string): boolean {
 
 function calcActiveCuriosity(text: string): number {
   const curiosityMatches = countMatches(text, CURIOSITY_SIGNALS)
-  const openQuestions = hasOpenQuestion(text) ? Math.min(questionCount(text), 3) : 0
-  const base = Math.min(curiosityMatches * 18 + openQuestions * 25, 90)
-  // Bonus per domande multiple
+  const openQs = hasOpenQuestion(text) ? Math.min(questionCount(text), 3) : 0
+  const baseline = hasOpenQuestion(text) ? 20 : 0
+  const base = Math.min(curiosityMatches * 15 + openQs * 14, 80)
   const bonus = questionCount(text) > 1 ? 8 : 0
-  return Math.min(base + bonus, 100)
+  return Math.min(baseline + base + bonus, 100)
 }
 
 function calcPresenceOnOther(text: string): number {
   const presenceMatches = countMatches(text, PRESENCE_SIGNALS)
-  const base = Math.min(presenceMatches * 20, 85)
-  // Penalità se ci sono molti segnali di difesa (sposta su di sé)
+  // Baseline 15 per testi che non attaccano e non si difendono
   const defenseCount = countMatches(text, DEFENSE_SIGNALS)
-  const baseline = defenseCount === 0 ? 18 : 0
+  const correctiveCount = countMatches(text, CORRECTIVE_SIGNALS)
+  const baseline = defenseCount === 0 && correctiveCount <= 1 ? 15 : 0
+  const base = Math.min(presenceMatches * 16, 80)
   const penalty = defenseCount * 10
-  return Math.max(base + baseline - penalty, 0)
+  return Math.max(baseline + base - penalty, 0)
 }
 
 function calcJudgmentSuspended(text: string): number {
@@ -265,29 +273,31 @@ function calcJudgmentSuspended(text: string): number {
   const negative = countMatches(text, JUDGMENT_NEGATIVE)
   const corrective = countMatches(text, CORRECTIVE_SIGNALS)
 
-  // Se non ci sono giudizi negativi o segnali correttivi, il punteggio è già alto
-  const base = negative === 0 && corrective === 0 ? 65 : 35
-  const boost = Math.min(positive * 8, 30)
-  const penalty = negative * 15 + corrective * 8
+  // Base più alta quando non ci sono giudizi negativi — una risposta neutra-aperta è già buona
+  const base = negative === 0 && corrective === 0 ? 70 : corrective <= 1 ? 50 : 30
+  const boost = Math.min(positive * 8, 25)
+  const penalty = negative * 15 + corrective * 6
   return Math.max(Math.min(base + boost - penalty, 100), 0)
 }
 
 function calcOpenHorizon(text: string): number {
   const horizonMatches = countMatches(text, OPEN_HORIZON_SIGNALS)
-  const openQuestions = hasOpenQuestion(text) ? 1 : 0
-  const base = Math.min(horizonMatches * 18 + openQuestions * 12, 85)
+  const openQs = hasOpenQuestion(text) ? 1 : 0
+  // Baseline se si fa una domanda aperta
+  const baseline = hasOpenQuestion(text) ? 15 : 0
+  const base = Math.min(horizonMatches * 16 + openQs * 10, 75)
   const corrective = countMatches(text, CORRECTIVE_SIGNALS)
-  const penalty = corrective * 10
-  return Math.max(base - penalty, 0)
+  const penalty = corrective * 8
+  return Math.max(baseline + base - penalty, 0)
 }
 
 function calcCorrectiveImpulse(text: string): number {
   const corrective = countMatches(text, CORRECTIVE_SIGNALS)
   const defense = countMatches(text, DEFENSE_SIGNALS)
   const negative = countMatches(text, JUDGMENT_NEGATIVE)
-  const base = Math.min((corrective * 18) + (defense * 12) + (negative * 10), 100)
-  // Leggero baseline — tutti abbiamo un minimo di impulso correttivo
-  return Math.max(base, 10)
+  const base = Math.min((corrective * 15) + (defense * 10) + (negative * 10), 100)
+  // Baseline minima ridotta: una risposta neutra non è necessariamente correttiva
+  return Math.max(base, 5)
 }
 
 function calcStumbleAccepted(
@@ -333,15 +343,15 @@ function calcGlobalState(
   }
 
   // CURIOSITÀ
-  if (activeCuriosity >= 20 && judgmentSuspended >= 40) {
-    if (correctiveImpulse >= 40) {
-      return { state: 'curiosità', nuance: 'C'è curiosità — stai esplorando il vissuto dell'altro' }
+  if (activeCuriosity >= 20 && judgmentSuspended >= 35) {
+    if (correctiveImpulse >= 45) {
+      return { state: 'curiosità', nuance: 'Curiosità presente ma ancora molto controllo' }
     }
     return { state: 'curiosità', nuance: 'C\'è apertura autentica — stai andando nella direzione giusta' }
   }
 
   // RISPOSTA con sfumature
-  if (openAvg >= 30) {
+  if (openAvg >= 25) {
     if (presenceOnOther >= 45) {
       return { state: 'risposta', nuance: 'Ascolto aperto con lieve impulso risolutivo' }
     }

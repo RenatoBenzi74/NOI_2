@@ -75,6 +75,12 @@ export interface AnalysisResult extends IndicatorScores {
   whyAlternativeWorks: string
 }
 
+export interface ConversationTurn {
+  appMessage: string
+  userResponse: string
+  analysis: AnalysisResult
+}
+
 export interface DialogueTurn {
   turnIndex: number
   otherPersonMessage: string
@@ -92,6 +98,7 @@ export interface SavedExperience {
   userResponse: string
   analysis: AnalysisResult
   reflection: string
+  turns: ConversationTurn[]
   dialogueTurns?: DialogueTurn[]
   dialogueEndReason?: DialogueEndReason
 }
@@ -101,10 +108,7 @@ export type AppScreen =
   | 'context'
   | 'difficulty'
   | 'scenario'
-  | 'response'
-  | 'dashboard'
-  | 'feedback'
-  | 'alternative'
+  | 'conversation'
   | 'reflection'
   | 'celebration'
   | 'summary'
