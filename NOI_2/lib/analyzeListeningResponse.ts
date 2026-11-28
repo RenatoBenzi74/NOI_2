@@ -80,6 +80,8 @@ const PRESENCE_SIGNALS = [
   /\bdev'essere\b/i,
   /\bdeve essere\b/i,
   // Segnali più ampi
+  /\bimporta\b/i,
+  /\bè importante per te\b/i,
   /\blo capisco\b/i,
   /\bti sento\b/i,
   /\bmi fermo\b/i,
